@@ -1256,6 +1256,7 @@
             }
 
             container.innerHTML = groups.map(grp => `
+            
                 <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-md">
                     <div class="bg-slate-950 px-4 py-2.5 border-b border-slate-800 flex justify-between items-center">
                         <span class="text-xs font-bold text-slate-200 uppercase tracking-wider">
@@ -1280,7 +1281,7 @@
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-800/70">
-                                ${grp.rows.map(r => `
+                                ${sortStandingsRows(grp.rows).map(r => `
                                     <tr class="hover:bg-slate-800/40">
                                         <td class="py-2 px-3 text-center font-bold text-slate-300">${r.rank}</td>
                                         <td class="py-2 px-3 font-bold text-slate-100">
@@ -1615,10 +1616,21 @@ function renderF1FinalPositionsTable(raceOrDetails) {
         return validA - validB;
     });
 
-    if (!rows.length) {
+   if (!rows.length) {
+        const title = raceOrDetails?.name || raceOrDetails?.title || raceOrDetails?.eventName || 'Sesión Oficial F1';
+        const circuit = raceOrDetails?.circuit || raceOrDetails?.venue || raceOrDetails?.location || 'Circuito por confirmar';
+        const timeLabel = raceOrDetails?.time || raceOrDetails?.startTime || raceOrDetails?.date || '';
         return `
-            <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-5 text-center text-xs text-slate-400">
-                Posiciones finales aún no disponibles para esta sesión de Fórmula 1.
+            <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-4 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-red-400">
+                        <i class="fa-solid fa-flag-checkered mr-1.5"></i>Fórmula 1 — Próxima / En curso
+                    </span>
+                    ${timeLabel ? `<span class="text-xs font-mono text-slate-300">${timeLabel}</span>` : ''}
+                </div>
+                <div class="text-sm font-bold text-white">${title}</div>
+                <div class="text-xs text-slate-400"><i class="fa-solid fa-location-dot mr-1"></i>${circuit}</div>
+                <div class="text-xs text-slate-500 pt-1">Las posiciones finales aparecerán aquí cuando termine o se publique la clasificación oficial.</div>
             </div>
         `;
     }
