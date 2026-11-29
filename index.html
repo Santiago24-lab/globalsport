@@ -1581,11 +1581,21 @@
                 </div>
             `;
         }
-function isFormula1Item(item) {
+    function isFormula1Item(item) {
     if (!item) return false;
-    const sport = String(item.sport || item.leagueSlug || item.compId || item.competitionId || '').toLowerCase();
-    return sport === 'f1' || sport.includes('formula') || sport.includes('racing');
+    const text = [
+        item.sport,
+        item.leagueSlug,
+        item.compId,
+        item.competitionId,
+        item.id,
+        item.group,
+        item.leagueName,
+        item.name
+    ].filter(Boolean).join(' ').toLowerCase();
+    return text.includes('f1') || text.includes('formula') || text.includes('racing') || text.includes('fia');
 }
+
 
 function renderF1FinalPositionsTable(raceOrDetails) {
     const rawStandings =
@@ -2273,6 +2283,12 @@ function configureModalForSport(item) {
                 if (selectedStatusFilter === 'upcoming') return !m.isLive && !m.isDone;
                 return true;
             });
+
+            const hasF1Items = filtered.some(item => isFormula1Item(item));
+if (isFormula1Item(activeCompObj) || (hasF1Items && selectedCompetitionId !== 'all')) {
+    container.innerHTML = filtered.map(item => renderF1FinalPositionsTable(item)).join('');
+    return;
+}
 
             const statusTextMap = {
                 all: 'Todos',
