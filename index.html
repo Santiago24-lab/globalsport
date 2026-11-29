@@ -1581,7 +1581,120 @@
                 </div>
             `;
         }
+function isFormula1Item(item) {
+    if (!item) return false;
+    const sport = String(item.sport || item.leagueSlug || item.compId || item.competitionId || '').toLowerCase();
+    return sport === 'f1' || sport.includes('formula') || sport.includes('racing');
+}
 
+function renderF1FinalPositionsTable(raceOrDetails) {
+    const rawStandings =
+        raceOrDetails?.classification ||
+        raceOrDetails?.standings ||
+        raceOrDetails?.drivers ||
+        raceOrDetails?.results ||
+        raceOrDetails?.entries ||
+        [];
+
+    // Ordenar de 1.er lugar (posición menor) hacia abajo; DNF/DNS al final
+    const rows = [...rawStandings].sort((a, b) => {
+        const posA = Number(a.position ?? a.pos ?? a.rank ?? 999);
+        const posB = Number(b.position ?? b.pos ?? b.rank ?? 999);
+        const validA = Number.isFinite(posA) && posA > 0 ? posA : 999;
+        const validB = Number.isFinite(posB) && posB > 0 ? posB : 999;
+        return validA - validB;
+    });
+
+    if (!rows.length) {
+        return `
+            <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-5 text-center text-xs text-slate-400">
+                Posiciones finales aún no disponibles para esta sesión de Fórmula 1.
+            </div>
+        `;
+    }
+
+    return `
+        <div class="bg-slate-950/80 border border-slate-800 rounded-xl overflow-hidden">
+            <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
+                <span class="text-xs font-extrabold uppercase tracking-wider text-red-400">
+                    <i class="fa-solid fa-flag-checkered mr-1.5"></i> Posiciones Finales — Fórmula 1
+                </span>
+                <span class="text-[11px] text-slate-400">${raceOrDetails?.circuit || raceOrDetails?.venue || ''}</span>
+            </div>
+            <div class="overflow-x-auto custom-scrollbar">
+                <table class="w-full text-left text-xs">
+                    <thead class="bg-slate-900/90 text-slate-400 uppercase text-[11px] border-b border-slate-800">
+                        <tr>
+                            <th class="py-2.5 px-3 w-14">Pos</th>
+                            <th class="py-2.5 px-3">Piloto</th>
+                            <th class="py-2.5 px-3">Escudería</th>
+                            <th class="py-2.5 px-3 text-right">Tiempo / Estado</th>
+                            <th class="py-2.5 px-3 text-right">Pts</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-800/70">
+                        ${rows.map((r, idx) => {
+                            const pos = Number(r.position ?? r.pos ?? r.rank) || (idx + 1);
+                            const driver = r.driverName || r.driver || r.athlete || r.name || 'Piloto';
+                            const team = r.teamName || r.team || r.constructor || '—';
+                            const statusOrGap = r.statusText || r.gap || r.time || r.status || '—';
+                            const pts = r.points ?? r.pts ?? '—';
+                            const badgeClass = pos === 1
+                                ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+                                : pos === 2
+                                    ? 'bg-slate-400/20 text-slate-200 border-slate-400/40'
+                                    : pos === 3
+                                        ? 'bg-orange-500/20 text-orange-300 border-orange-500/40'
+                                        : 'bg-slate-800 text-slate-300 border-slate-700';
+
+                            return `
+                                <tr class="hover:bg-slate-900/60">
+                                    <td class="py-2.5 px-3 font-extrabold">
+                                        <span class="inline-flex items-center justify-center w-6 h-6 rounded-md border text-[11px] ${badgeClass}">${pos}</span>
+                                    </td>
+                                    <td class="py-2.5 px-3 font-bold text-white">${driver}</td>
+                                    <td class="py-2.5 px-3 text-slate-300">${team}</td>
+                                    <td class="py-2.5 px-3 text-right font-mono text-slate-300">${statusOrGap}</td>
+                                    <td class="py-2.5 px-3 text-right font-extrabold text-blue-300">${pts}</td>
+                                </tr>
+                            `;
+                        }).join('')}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    `;
+}
+function configureModalForSport(item) {
+    const isF1 = isFormula1Item(item);
+    ['tab-lineups', 'tab-events', 'tab-subs'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('hidden', isF1);
+    });
+    return isF1;
+}
+
+    function sortStandingsRows(rows) {
+    if (!Array.isArray(rows)) return [];
+    return [...rows].sort((a, b) => {
+        const posA = Number(a.position ?? a.pos ?? a.rank);
+        const posB = Number(b.position ?? b.pos ?? b.rank);
+
+        // Si ambos traen posición numérica válida (1, 2, 3...), ordenar de menor a mayor
+        if (Number.isFinite(posA) && posA > 0 && Number.isFinite(posB) && posB > 0) {
+            return posA - posB;
+        }
+
+        // Si no traen posición numérica, ordenar por puntos descendente y luego diferencia de goles
+        const ptsA = Number(a.points ?? a.pts ?? 0);
+        const ptsB = Number(b.points ?? b.pts ?? 0);
+        if (ptsB !== ptsA) return ptsB - ptsA;
+
+        const gdA = Number(a.goalDifference ?? a.gd ?? 0);
+        const gdB = Number(b.goalDifference ?? b.gd ?? 0);
+        return gdB - gdA;
+    });
+}
         function closeMatchModal() {
             document.getElementById('match-modal').classList.add('hidden');
             currentModalDetails = null;
@@ -1985,6 +2098,10 @@
         }
 
         function renderModalTabContent() {
+            if (configureModalForSport(currentModalDetails)) {
+        document.getElementById('modal-tab-content').innerHTML = renderF1FinalPositionsTable(currentModalDetails);
+        return;
+    }
             const container = document.getElementById('modal-tab-content');
             if (!currentModalDetails) return;
 
