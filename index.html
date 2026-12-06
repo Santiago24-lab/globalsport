@@ -1237,8 +1237,128 @@
 
             return groups;
         }
+async function renderF1ChampionshipStandings(container) {
+    container.innerHTML = `
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-8 text-center text-red-400 text-xs font-semibold">
+            <i class="fa-solid fa-circle-notch fa-spin mr-1"></i> Cargando Campeonato Mundial de Fórmula 1...
+        </div>`;
 
-        async function renderStandingsSection(compObj, container) {
+    try {
+        const [driversRes, constructorsRes] = await Promise.all([
+            fetch('https://api.jolpi.ca/ergast/f1/current/driverStandings.json'),
+            fetch('https://api.jolpi.ca/ergast/f1/current/constructorStandings.json')
+        ]);
+
+        const driversData = await driversRes.json();
+        const constructorsData = await constructorsRes.json();
+
+        const driverLists = driversData?.MRData?.StandingsTable?.StandingsLists || [];
+        const constructorLists = constructorsData?.MRData?.StandingsTable?.StandingsLists || [];
+
+        const season = driverLists[0]?.season || constructorLists[0]?.season || 'Actual';
+        const round = driverLists[0]?.round || constructorLists[0]?.round || '-';
+        const drivers = driverLists[0]?.DriverStandings || [];
+        const constructors = constructorLists[0]?.ConstructorStandings || [];
+
+        if (!drivers.length && !constructors.length) {
+            container.innerHTML = `
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-8 text-center text-slate-400 text-xs">
+                    Tabla de puntos de Fórmula 1 no disponible en este momento.
+                </div>`;
+            return;
+        }
+
+        container.innerHTML = `
+            <div class="space-y-6">
+                <!-- Campeonato de Pilotos -->
+                <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-md">
+                    <div class="bg-slate-950 px-4 py-2.5 border-b border-slate-800 flex justify-between items-center">
+                        <span class="text-xs font-bold text-slate-200 uppercase tracking-wider">
+                            <i class="fa-solid fa-helmet-safety text-red-500 mr-1.5"></i> Mundial de Pilotos F1 (${season})
+                        </span>
+                        <span class="text-[11px] text-slate-400">Ronda ${round} · ${drivers.length} pilotos</span>
+                    </div>
+                    <div class="overflow-x-auto custom-scrollbar">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="border-b border-slate-800 text-[10px] uppercase tracking-wider text-slate-400 bg-slate-950/50">
+                                    <th class="py-2.5 px-3 w-10 text-center">#</th>
+                                    <th class="py-2.5 px-3">Piloto</th>
+                                    <th class="py-2.5 px-3">Escudería</th>
+                                    <th class="py-2.5 px-2 text-center">Victorias</th>
+                                    <th class="py-2.5 px-3 text-center font-extrabold text-white">PTS</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-800/70">
+                                ${drivers.map(d => {
+                                    const pos = d.position || d.positionText || '-';
+                                    const fullName = `${d.Driver?.givenName || ''} ${d.Driver?.familyName || ''}`.trim();
+                                    const code = d.Driver?.code ? `<span class="text-[10px] font-mono text-slate-400 ml-1">${d.Driver.code}</span>` : '';
+                                    const teamName = d.Constructors?.[0]?.name || '—';
+                                    return `
+                                        <tr class="hover:bg-slate-800/40">
+                                            <td class="py-2 px-3 text-center font-bold text-slate-300">${pos}</td>
+                                            <td class="py-2 px-3 font-bold text-slate-100">${fullName}${code}</td>
+                                            <td class="py-2 px-3 text-slate-300">${teamName}</td>
+                                            <td class="py-2 px-2 text-center text-emerald-400 font-semibold">${d.wins ?? 0}</td>
+                                            <td class="py-2 px-3 text-center font-extrabold text-white bg-slate-950/30">${d.points ?? 0}</td>
+                                        </tr>`;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Campeonato de Constructores -->
+                <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-md">
+                    <div class="bg-slate-950 px-4 py-2.5 border-b border-slate-800 flex justify-between items-center">
+                        <span class="text-xs font-bold text-slate-200 uppercase tracking-wider">
+                            <i class="fa-solid fa-flag-checkered text-red-500 mr-1.5"></i> Mundial de Constructores F1 (${season})
+                        </span>
+                        <span class="text-[11px] text-slate-400">${constructors.length} escuderías</span>
+                    </div>
+                    <div class="overflow-x-auto custom-scrollbar">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="border-b border-slate-800 text-[10px] uppercase tracking-wider text-slate-400 bg-slate-950/50">
+                                    <th class="py-2.5 px-3 w-10 text-center">#</th>
+                                    <th class="py-2.5 px-3">Escudería</th>
+                                    <th class="py-2.5 px-2 text-center">Victorias</th>
+                                    <th class="py-2.5 px-3 text-center font-extrabold text-white">PTS</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-800/70">
+                                ${constructors.map(c => {
+                                    const pos = c.position || c.positionText || '-';
+                                    return `
+                                        <tr class="hover:bg-slate-800/40">
+                                            <td class="py-2 px-3 text-center font-bold text-slate-300">${pos}</td>
+                                            <td class="py-2 px-3 font-bold text-slate-100">${c.Constructor?.name || '—'}</td>
+                                            <td class="py-2 px-2 text-center text-emerald-400 font-semibold">${c.wins ?? 0}</td>
+                                            <td class="py-2 px-3 text-center font-extrabold text-white bg-slate-950/30">${c.points ?? 0}</td>
+                                        </tr>`;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>`;
+    } catch (err) {
+        console.error('Error cargando tabla F1:', err);
+        container.innerHTML = `
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-8 text-center text-slate-400 text-xs">
+                No se pudo conectar con los datos del Campeonato de Fórmula 1.
+            </div>`;
+    }
+}
+        
+            async function renderStandingsSection(compObj, container) {
+    if (compObj && compObj.id === 'f1') {
+        await renderF1ChampionshipStandings(container);
+        return;
+    }
+
+  
             container.innerHTML = `
                 <div class="bg-slate-900 border border-slate-800 rounded-xl p-8 text-center text-blue-400 text-xs font-semibold">
                     <i class="fa-solid fa-circle-notch fa-spin mr-1"></i> Cargando tabla de posiciones de ${compObj.name}...
@@ -1597,8 +1717,157 @@
     return text.includes('f1') || text.includes('formula') || text.includes('racing') || text.includes('fia');
 }
 
+async function fetchAndRenderOpenF1Live(containerId) {
+    const box = document.getElementById(containerId);
+    if (!box) return;
 
+    try {
+        const sessionsRes = await fetch('https://api.openf1.org/v1/sessions?session_key=latest');
+        const sessions = await sessionsRes.json();
+        const session = Array.isArray(sessions) && sessions.length ? sessions[sessions.length - 1] : null;
+
+        if (!session || !session.session_key) {
+            box.innerHTML = `<div class="text-xs text-slate-400">No hay telemetría activa en OpenF1 en este momento.</div>`;
+            return;
+        }
+
+        const sk = session.session_key;
+        const [lapsRes, posRes, intervalsRes, driversRes] = await Promise.all([
+            fetch(`https://api.openf1.org/v1/laps?session_key=${sk}`),
+            fetch(`https://api.openf1.org/v1/position?session_key=${sk}`),
+            fetch(`https://api.openf1.org/v1/intervals?session_key=${sk}`).catch(() => null),
+            fetch(`https://api.openf1.org/v1/drivers?session_key=${sk}`)
+        ]);
+
+        const [laps, positions, intervals, drivers] = await Promise.all([
+            lapsRes.json(),
+            posRes.json(),
+            intervalsRes && intervalsRes.ok ? intervalsRes.json() : Promise.resolve([]),
+            driversRes.json()
+        ]);
+
+        const currentLap = Array.isArray(laps) && laps.length
+            ? Math.max(...laps.map(l => Number(l.lap_number) || 0))
+            : 0;
+        const totalLaps = session.total_laps || raceOrDetailsGlobal?.totalLaps || raceOrDetailsGlobal?.laps || '?';
+
+        // Última posición conocida por piloto
+        const latestPosMap = new Map();
+        if (Array.isArray(positions)) {
+            positions.forEach(p => {
+                if (p.driver_number != null && p.position != null) {
+                    latestPosMap.set(Number(p.driver_number), p);
+                }
+            });
+        }
+
+        // Último intervalo/tiempo por piloto
+        const latestGapMap = new Map();
+        if (Array.isArray(intervals)) {
+            intervals.forEach(iv => {
+                if (iv.driver_number != null) {
+                    latestGapMap.set(Number(iv.driver_number), iv);
+                }
+            });
+        }
+
+        // Última duración de vuelta por piloto
+        const latestLapMap = new Map();
+        if (Array.isArray(laps)) {
+            laps.forEach(lp => {
+                if (lp.driver_number != null) {
+                    latestLapMap.set(Number(lp.driver_number), lp);
+                }
+            });
+        }
+
+        // Info de pilotos
+        const driverMap = new Map();
+        if (Array.isArray(drivers)) {
+            drivers.forEach(dr => {
+                if (dr.driver_number != null) {
+                    driverMap.set(Number(dr.driver_number), dr);
+                }
+            });
+        }
+
+        const sortedDrivers = Array.from(latestPosMap.values())
+            .sort((a, b) => Number(a.position) - Number(b.position));
+
+        const sessionTitle = session.session_name || session.circuit_short_name || 'Sesión F1';
+        const lapLabel = currentLap > 0 ? `Vuelta ${currentLap}${totalLaps && totalLaps !== '?' ? ` de ${totalLaps}` : ''}` : 'Sin vueltas registradas';
+
+        if (!sortedDrivers.length) {
+            box.innerHTML = `
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-800 text-xs">
+                    <span class="font-bold text-red-400 uppercase tracking-wider">
+                        <i class="fa-solid fa-satellite-dish mr-1"></i> ${sessionTitle}
+                    </span>
+                    <span class="font-mono text-slate-200 bg-slate-800 px-2.5 py-0.5 rounded-md">
+                        ${lapLabel}
+                    </span>
+                </div>
+                <div class="text-xs text-slate-400 pt-2">Esperando posiciones en pista en OpenF1...</div>`;
+            return;
+        }
+
+        box.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-slate-800">
+                <div class="flex items-center gap-2">
+                    <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                        ${sessionTitle}
+                    </span>
+                </div>
+                <div class="flex items-center gap-2 text-xs font-mono">
+                    <span class="bg-red-500/15 text-red-300 border border-red-500/30 px-2.5 py-0.5 rounded-md font-bold">
+                        ${lapLabel}
+                    </span>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto custom-scrollbar">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                        <tr class="border-b border-slate-800 text-[10px] uppercase tracking-wider text-slate-400">
+                            <th class="py-1.5 px-2 w-12">Pos</th>
+                            <th class="py-1.5 px-2">Piloto</th>
+                            <th class="py-1.5 px-2">Escudería</th>
+                            <th class="py-1.5 px-2 text-right">Tiempo / Dif.</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-800/70">
+                        ${sortedDrivers.map(p => {
+                            const num = Number(p.driver_number);
+                            const dr = driverMap.get(num) || {};
+                            const gapObj = latestGapMap.get(num) || {};
+                            const lapObj = latestLapMap.get(num) || {};
+                            const posNum = Number(p.position);
+                            const name = dr.full_name || dr.broadcast_name || dr.name_acronym || `#${num}`;
+                            const team = dr.team_name || '—';
+                            const timingText = posNum === 1
+                                ? (lapObj.lap_duration ? `Vuelta: ${lapObj.lap_duration}s` : 'Líder')
+                                : (gapObj.gap_to_leader != null ? `+${gapObj.gap_to_leader}s` : (gapObj.interval != null ? `+${gapObj.interval}s` : (lapObj.lap_duration ? `${lapObj.lap_duration}s` : '—')));
+
+                            return `
+                                <tr class="hover:bg-slate-800/40">
+                                    <td class="py-1.5 px-2 font-bold text-slate-200">${posNum}</td>
+                                    <td class="py-1.5 px-2 font-semibold text-white">${name}</td>
+                                    <td class="py-1.5 px-2 text-slate-400">${team}</td>
+                                    <td class="py-1.5 px-2 text-right font-mono text-slate-200">${timingText}</td>
+                                </tr>`;
+                        }).join('')}
+                    </tbody>
+                </table>
+            </div>`;
+    } catch (e) {
+        console.error('Error OpenF1 live:', e);
+        box.innerHTML = `<div class="text-xs text-slate-400">No se pudo cargar la telemetría en vivo de OpenF1.</div>`;
+    }
+}
+    let raceOrDetailsGlobal = null;
 function renderF1FinalPositionsTable(raceOrDetails) {
+    raceOrDetailsGlobal = raceOrDetails;
     const rawStandings =
         raceOrDetails?.classification ||
         raceOrDetails?.standings ||
@@ -1616,23 +1885,30 @@ function renderF1FinalPositionsTable(raceOrDetails) {
         return validA - validB;
     });
 
-   if (!rows.length) {
+ if (!rows.length) {
         const title = raceOrDetails?.name || raceOrDetails?.title || raceOrDetails?.eventName || 'Sesión Oficial F1';
         const circuit = raceOrDetails?.circuit || raceOrDetails?.venue || raceOrDetails?.location || 'Circuito por confirmar';
         const timeLabel = raceOrDetails?.time || raceOrDetails?.startTime || raceOrDetails?.date || '';
+        const liveBoxId = `openf1-live-${Date.now()}`;
+
+        setTimeout(() => fetchAndRenderOpenF1Live(liveBoxId), 0);
+
         return `
-            <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-4 space-y-2">
+            <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-4 space-y-3">
                 <div class="flex items-center justify-between gap-2">
                     <span class="text-xs font-extrabold uppercase tracking-wider text-red-400">
-                        <i class="fa-solid fa-flag-checkered mr-1.5"></i>Fórmula 1 — Próxima / En curso
+                        <i class="fa-solid fa-flag-checkered mr-1.5"></i>Fórmula 1 – Próxima / En curso
                     </span>
                     ${timeLabel ? `<span class="text-xs font-mono text-slate-300">${timeLabel}</span>` : ''}
                 </div>
                 <div class="text-sm font-bold text-white">${title}</div>
                 <div class="text-xs text-slate-400"><i class="fa-solid fa-location-dot mr-1"></i>${circuit}</div>
-                <div class="text-xs text-slate-500 pt-1">Las posiciones finales aparecerán aquí cuando termine o se publique la clasificación oficial.</div>
-            </div>
-        `;
+                <div id="${liveBoxId}" class="bg-slate-900/90 border border-slate-800 rounded-lg p-3">
+                    <div class="text-xs text-red-400 font-semibold">
+                        <i class="fa-solid fa-circle-notch fa-spin mr-1"></i> Consultando vuelta, tiempos y posiciones en OpenF1...
+                    </div>
+                </div>
+            </div>`;
     }
 
     return `
