@@ -2058,8 +2058,22 @@ function configureModalForSport(item) {
 
             document.getElementById('modal-league').innerText = match.league;
             document.getElementById('modal-venue').innerText = `${match.venue} · ${match.time}`;
-            document.getElementById('modal-scoreboard').innerHTML = renderScoreboardHtml(match, { home: [], away: [] });
+            const isF1Modal = typeof isFormula1Item === 'function' ? isFormula1Item(match) : !match.slug;
 
+if (isF1Modal) {
+    const f1Title = match.name || match.title || match.eventName || match.home || 'Sesión Oficial F1';
+    const f1Circuit = match.circuit || match.venue || match.away || 'Circuito por confirmar';
+    const f1Status = match.statusLabel || 'FÓRMULA 1';
+
+    document.getElementById('modal-scoreboard').innerHTML = `
+        <div class="text-xs font-bold uppercase tracking-wider text-red-400 mb-2">${f1Status}</div>
+        <div class="text-lg sm:text-xl font-black text-white">${f1Title}</div>
+        <div class="text-xs text-slate-400 mt-1">
+            <i class="fa-solid fa-location-dot mr-1"></i>${f1Circuit}
+        </div>`;
+} else {
+    document.getElementById('modal-scoreboard').innerHTML = renderScoreboardHtml(match, { home: [], away: [] });
+}
             document.getElementById('modal-tab-content').innerHTML = `
                 <div class="text-center py-8 text-blue-400 text-xs font-semibold">
                     <i class="fa-solid fa-circle-notch fa-spin mr-1"></i> Consultando formación, alineación y cambios...
@@ -2067,12 +2081,10 @@ function configureModalForSport(item) {
 
             document.getElementById('match-modal').classList.remove('hidden');
 
-            if (!match.slug) {
-                document.getElementById('modal-tab-content').innerHTML = `
-                    <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-6 text-center text-xs text-slate-400">
-                        Este evento corresponde a Fórmula 1 y no tiene alineaciones ni cambios de fútbol.
-                    </div>`;
-                return;
+        if (!match.slug) {
+    document.getElementById('modal-tab-content').innerHTML = renderF1FinalPositionsTable(match);
+    return;
+}
             }
 
             try {
