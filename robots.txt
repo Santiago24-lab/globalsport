@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://santiago24-lab.github.io/globalsport/sitemap.xml
